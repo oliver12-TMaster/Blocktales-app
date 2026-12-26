@@ -1,0 +1,51 @@
+{
+  "series": "BlockTales: New in This Town",
+  "branding": {
+    "primary": "#b91c1c",
+    "surface": "#0d0b0c",
+    "accent": "#eab308",
+    "formats": ["9:16", "16:9"]
+  },
+  "protagonist": {
+    "name": "B-Crown",
+    "reference_icon": "./icons/icon-512.png",
+    "rig": "classic blocky Roblox avatar",
+    "hair": "spiky dark brown/black hair",
+    "headwear": "gold crown with red jewels + black/red over-ear headphones with B",
+    "outfit": "matte black hoodie, red drawstrings, two red sleeve stripes, red varsity B",
+    "default_expression": "calm slight smirk",
+    "lighting": "dark crimson, charcoal, and gold rim light"
+  },
+  "cast": [
+    { "id": "jake", "role": "Town Flexer", "voice_archetype": "cocky teen male, fast cadence" },
+    { "id": "maya", "role": "Clique Backup", "voice_archetype": "skeptical, sharp delivery" },
+    { "id": "cole", "role": "Sidekick", "voice_archetype": "smug, quick interruptions" },
+    { "id": "guard", "role": "Lobby Guard", "voice_archetype": "deep deadpan, zero emotion" }
+  ],
+  "tropes": [
+    {
+      "id": "vip-penthouse",
+      "title": "VIP Penthouse Flex",
+      "hook": "Newcomer ignores the velvet rope fee.",
+      "twist": "Keycard unlocks the tower and flips the guard."
+    },
+    {
+      "id": "broken-server",
+      "title": "The Lagging / AFK Bait",
+      "hook": "Locals mock B-Crown for standing still at spawn.",
+      "twist": "He triggers the server-wide event and owns the lobby."
+    },
+    {
+      "id": "trade-lowball",
+      "title": "Crown Lowball Trap",
+      "hook": "A crew tries to trade junk for his crown and headphones.",
+      "twist": "Auction receipts expose the crew's fake flex."
+    },
+    {
+      "id": "midnight-curfew",
+      "title": "Midnight Block Rule",
+      "hook": "Everyone hides indoors before curfew.",
+      "twist": "B-Crown walks main street unbothered with a loop-ready line."
+    }
+  ]
+}
