@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlockTales Auto-Creator</title>
+  <meta name="theme-color" content="#b91c1c" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #0d0b0c;
+      --card: #171315;
+      --crimson: #b91c1c;
+      --gold: #eab308;
+      --text: #f5f5f4;
+      --muted: #a8a29e;
+      --border: #2e2528;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .header { display: flex; gap: 12px; align-items: center; }
+    .header img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 2px solid var(--gold); }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button, select, input {
+      background: #231c1f; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; font-size: 0.95rem;
+    }
+    button.primary { background: var(--crimson); border-color: #ef4444; font-weight: 600; }
+    button.active { outline: 2px solid var(--gold); }
+    canvas { width: 100%; border-radius: 12px; background: #070607; border: 1px solid var(--border); display: block; }
+    pre {
+      background: #090809; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; white-space: pre-wrap; font-size: 0.85rem; color: #e7e5e4;
+    }
+    .status { font-size: 0.88rem; color: var(--gold); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card header">
+      <img src="./icons/icon-512.png" alt="BlockTales icon" onerror="this.style.display='none'" />
+      <div>
+        <h1>BlockTales Auto-Creator</h1>
+        <div class="sub">New in This Town • B-Crown Mobile Studio</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button id="fmt-tiktok" class="active" onclick="setFormat('9:16')">TikTok (9:16)</button>
+        <button id="fmt-yt" onclick="setFormat('16:9')">YouTube (16:9)</button>
+      </div>
+      <div class="row">
+        <select id="trope" style="flex:1; min-width:200px;"></select>
+        <button class="primary" onclick="generatePackage()">Generate</button>
+      </div>
+      <div class="row">
+        <input id="renderUrl" type="url" placeholder="Optional cloud /render-mp4 URL" style="flex:1; min-width:220px;" />
+        <button onclick="exportSrt()">Download .SRT</button>
+        <button onclick="requestCloudMp4()">Export MP4</button>
+      </div>
+      <div id="status" class="status">Ready.</div>
+    </div>
+
+    <div class="card">
+      <canvas id="stage" width="540" height="960"></canvas>
+      <div class="row">
+        <button onclick="playPreview()">Play Preview</button>
+        <button onclick="speakLines()">Voice Lines (TTS)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <pre id="scriptOut">Pick a trope and tap Generate.</pre>
+    </div>
+  </div>
+
+  <script>
+    let format = "9:16";
+    let tropes = [];
+    let currentLines = [];
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function setFormat(f) {
+      format = f;
+      const canvas = document.getElementById("stage");
+      if (f === "16:9") {
+        canvas.width = 960; canvas.height = 540;
+        document.getElementById("fmt-yt").classList.add("active");
+        document.getElementById("fmt-tiktok").classList.remove("active");
+      } else {
+        canvas.width = 540; canvas.height = 960;
+        document.getElementById("fmt-tiktok").classList.add("active");
+        document.getElementById("fmt-yt").classList.remove("active");
+      }
+      drawFrame("B-CROWN", `Format set to ${format}`);
+    }
+
+    async function loadBible() {
+      const fallback = [
+        { id: "vip", title: "VIP Penthouse Flex", hook: "Newcomer ignores the velvet rope fee.", twist: "Keycard unlocks the tower." },
+        { id: "lag", title: "The Lagging / AFK Bait", hook: "Locals mock B-Crown at spawn.", twist: "He triggers the server event." },
+        { id: "midnight", title: "Midnight Block Rule", hook: "Everyone hides before curfew.", twist: "B-Crown walks main street unbothered." }
+      ];
+      try {
+        const res = await fetch("./series_bible.json");
+        const data = await res.json();
+        tropes = data.tropes || fallback;
+      } catch {
+        tropes = fallback;
+      }
+      const sel = document.getElementById("trope");
+      sel.innerHTML = tropes.map((t, i) => `<option value="${i}">${t.title} (${t.id})</option>`).join("");
+    }
+
+    function generatePackage() {
+      const t = tropes[document.getElementById("trope").value] || tropes[0];
+      currentLines = [
+        { speaker: "JAKE", text: `Rookie, ${t.hook.toLowerCase()}` },
+        { speaker: "B-CROWN", text: "Good to know." },
+        { speaker: "GUARD", text: t.twist },
+        { speaker: "B-CROWN", text: "Rule #1: respect the newcomer." }
+      ];
+      document.getElementById("scriptOut").textContent =
+        `FORMAT: ${format}\nTROPE: ${t.title}\n\n` +
+        currentLines.map((l, i) => `${i + 1}. ${l.speaker}: "${l.text}"`).join("\n");
+      drawFrame(currentLines[0].speaker, currentLines[0].text);
+      document.getElementById("status").textContent = "Package generated.";
+    }
+
+    function drawFrame(speaker, caption) {
+      const c = document.getElementById("stage");
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0d0b0c";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, c.width - 36, c.height - 36);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 28px system-ui";
+      ctx.fillText(`B-CROWN • ${format}`, 36, 68);
+
+      ctx.fillStyle = "#eab308";
+      ctx.font = "bold 36px system-ui";
+      ctx.fillText(speaker, 36, c.height - 150);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "26px system-ui";
+      ctx.fillText(caption.slice(0, 46), 36, c.height - 96);
+    }
+
+    function playPreview() {
+      if (!currentLines.length) return generatePackage();
+      let i = 0;
+      const timer = setInterval(() => {
+        const l = currentLines[i];
+        drawFrame(l.speaker, l.text);
+        i++;
+        if (i >= currentLines.length) clearInterval(timer);
+      }, 1600);
+    }
+
+    function speakLines() {
+      if (!("speechSynthesis" in window) || !currentLines.length) return;
+      window.speechSynthesis.cancel();
+      for (const l of currentLines) {
+        const u = new SpeechSynthesisUtterance(l.text);
+        u.pitch = l.speaker === "B-CROWN" ? 0.8 : 1.1;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function exportSrt() {
+      if (!currentLines.length) return;
+      const srt = currentLines.map((l, idx) => {
+        const start = idx * 2;
+        const end = start + 2;
+        const fmt = (s) => `00:00:${String(s).padStart(2, "0")},000`;
+        return `${idx + 1}\n${fmt(start)} --> ${fmt(end)}\n${l.speaker}: ${l.text}\n`;
+      }).join("\n");
+      const blob = new Blob([srt], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "blocktales_captions.srt";
+      a.click();
+    }
+
+    async function requestCloudMp4() {
+      const url = document.getElementById("renderUrl").value.trim();
+      if (!url) {
+        document.getElementById("status").textContent =
+          "MP4-only gate: add a hosted /render-mp4 URL first (no WebM fallback).";
+        return;
+      }
+      document.getElementById("status").textContent = "Requesting MP4 from cloud worker...";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ format, lines: currentLines })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "blocktales_episode.mp4";
+        a.click();
+        document.getElementById("status").textContent = "MP4 downloaded.";
+      } catch (e) {
+        document.getElementById("status").textContent = `MP4 export failed: ${e.message}`;
+      }
+    }
+
+    loadBible();
+    setFormat("9:16");
+  </script>
+</body>
+</html>
